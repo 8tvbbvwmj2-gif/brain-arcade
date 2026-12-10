@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brain Arcade | Educational Mini-Games Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f0fdfa 100%);
+      color: #0f172a;
+    }
+    .game-card-active {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.18);
+    }
+    .game-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .game-btn:active {
+      transform: scale(0.96);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Header & Live Scoreboard -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center shadow-md">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Brain Arcade</h1>
+          <p class="text-xs text-slate-500 font-medium">Logic, Math &amp; Memory Mini-Games</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Total Points:</span>
+          <span id="total-score-display" class="font-mono font-bold text-base text-amber-900">0</span>
+        </div>
+        <button type="button" onclick="resetAllScores()" class="game-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Reset Stats
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Game Selector Grid -->
+    <section aria-label="Select a Mini-Game" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
+      <button type="button" id="tab-math" onclick="switchGame('math')" class="game-btn game-card-active text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-mono font-bold text-sm">∑</span>
+          <span id="best-math" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Best: 0</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Speed Math</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">30s arithmetic streak</p>
+      </button>
+
+      <button type="button" id="tab-memory" onclick="switchGame('memory')" class="game-btn text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+          </span>
+          <span id="best-memory" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Lvl: 1</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Memory Matrix</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">Recall tile patterns</p>
+      </button>
+
+      <button type="button" id="tab-word" onclick="switchGame('word')" class="game-btn text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-mono font-bold text-sm">AZ</span>
+          <span id="best-word" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Solved: 0</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Word Scramble</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">Decode STEM terms</p>
+      </button>
+
+      <button type="button" id="tab-reflex" onclick="switchGame('reflex')" class="game-btn text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          </span>
+          <span id="best-reflex" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">-- ms</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Reflex Timer</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">Reaction speed test</p>
+      </button>
+
+      <button type="button" id="tab-voxel" onclick="switchGame('voxel')" class="game-btn text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-emerald-500 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+          </span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Sandbox</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Voxel Craft 3D</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">Build 3D block worlds</p>
+      </button>
+
+      <button type="button" id="tab-obby" onclick="switchGame('obby')" class="game-btn text-left p-3.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky-500 transition space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
+          </span>
+          <span id="obby-stage-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Stage 1</span>
+        </div>
+        <h2 class="font-bold text-slate-900 text-xs sm:text-sm pt-1">Obby Parkour 3D</h2>
+        <p class="text-[11px] text-slate-500 line-clamp-1">Roblox-style 3D obstacle</p>
+      </button>
+    </section>
+
+    <!-- Active Game Arena -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 min-h-[430px] flex flex-col justify-between">
+
+      <!-- 1. SPEED MATH SPRINT -->
+      <div id="panel-math" class="animate-pop space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Mental Arithmetic Challenge</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Speed Math Sprint</h3>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-2 rounded-xl bg-slate-100 text-center">
+              <span class="block text-[10px] font-bold uppercase text-slate-500">Time Left</span>
+              <span id="math-timer" class="font-mono font-bold text-lg text-slate-900">30s</span>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-indigo-50 text-center">
+              <span class="block text-[10px] font-bold uppercase text-indigo-600">Round Score</span>
+              <span id="math-score" class="font-mono font-bold text-lg text-indigo-900">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="math-stage" class="py-6 flex flex-col items-center justify-center text-center space-y-6">
+          <p class="text-sm text-slate-600 max-w-md">
+            Solve as many math problems as possible in 30 seconds. Build consecutive streaks for bonus points!
+          </p>
+          <button type="button" onclick="startMathGame()" class="game-btn px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-base shadow-md">
+            Start 30-Second Sprint
+          </button>
+        </div>
+
+        <div id="math-play-area" class="hidden flex-col items-center space-y-6">
+          <div class="flex items-center gap-2">
+            <span id="math-streak-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+              Streak: 0
+            </span>
+          </div>
+          <div class="px-8 py-6 rounded-2xl bg-slate-900 text-white font-mono text-3xl sm:text-5xl font-bold tracking-wider shadow-inner">
+            <span id="math-equation">12 + 8 = ?</span>
+          </div>
+          <div id="math-choices" class="grid grid-cols-2 gap-3 sm:gap-4 w-full max-w-md">
+            <!-- 4 Multiple Choice Buttons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. MEMORY PATTERN MATRIX -->
+      <div id="panel-memory" class="hidden animate-pop space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-600">Spatial Working Memory</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Memory Pattern Matrix</h3>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-2 rounded-xl bg-teal-50 text-center">
+              <span class="block text-[10px] font-bold uppercase text-teal-700">Level</span>
+              <span id="memory-level" class="font-mono font-bold text-lg text-teal-900">1</span>
+            </div>
+            <button type="button" onclick="startMemoryRound()" class="game-btn px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold shadow-sm">
+              New Pattern
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center space-y-5">
+          <p id="memory-status" class="text-sm font-semibold text-slate-700 bg-slate-100 px-4 py-2 rounded-full">
+            Press "New Pattern" to memorize the highlighted tiles!
+          </p>
+          <div id="memory-grid" class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-xs sm:max-w-sm aspect-square p-3 rounded-2xl bg-slate-100 border border-slate-200">
+            <!-- 16 tiles generated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. SCIENCE & VOCABULARY UNSCRAMBLE -->
+      <div id="panel-word" class="hidden animate-pop space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">STEM &amp; Academic Vocabulary</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Science Word Unscramble</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="word-category-badge" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">
+              Category: Biology
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center text-center space-y-5 py-2">
+          <p id="word-clue" class="text-sm sm:text-base text-slate-600 max-w-xl bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
+            Clue: The powerhouse organelle of eukaryotic cells that produces ATP.
+          </p>
+
+          <div id="scrambled-letters" class="flex flex-wrap justify-center gap-2">
+            <!-- Letter tiles -->
+          </div>
+
+          <div class="w-full max-w-md flex flex-col sm:flex-row gap-2.5">
+            <input id="word-guess-input" type="text" autocomplete="off" placeholder="Type your answer..." onkeydown="if(event.key==='Enter') checkWordGuess()" class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-amber-500 focus:outline-none text-center font-mono font-bold uppercase tracking-widest text-slate-900" />
+            <button type="button" onclick="checkWordGuess()" class="game-btn px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm">
+              Submit
+            </button>
+          </div>
+
+          <div id="word-feedback" class="min-h-[24px] text-sm font-bold"></div>
+
+          <div class="flex gap-3">
+            <button type="button" onclick="reshuffleCurrentWord()" class="game-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+              Shuffle Letters
+            </button>
+            <button type="button" onclick="nextWordPuzzle()" class="game-btn px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">
+              Skip / Next Word &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. REFLEX TIMER -->
+      <div id="panel-reflex" class="hidden animate-pop space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Neurological Response Speed</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Visual Reflex Timer</h3>
+          </div>
+          <div class="text-xs font-semibold text-slate-500">
+            Average human visual reaction: ~250 ms
+          </div>
+        </div>
+
+        <button type="button" id="reflex-pad" onclick="handleReflexClick()" class="w-full h-64 sm:h-72 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex flex-col items-center justify-center p-6 text-center shadow-inner transition-colors select-none cursor-pointer">
+          <span id="reflex-headline" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Click to Start Reflex Test</span>
+          <span id="reflex-subtext" class="text-sm text-indigo-100 mt-2 max-w-md">
+            Wait for the pad to turn bright emerald green, then tap or click as fast as possible!
+          </span>
+        </button>
+      </div>
+
+      <!-- 5. 3D VOXEL CRAFT SANDBOX (MINECRAFT-STYLE BUILDER) -->
+      <div id="panel-voxel" class="hidden animate-pop space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">3D Spatial Architecture &amp; Sandbox</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Voxel Craft 3D Builder</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="voxel-mode-place" onclick="setVoxelTool('place')" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm">
+              + Place Block
+            </button>
+            <button type="button" id="voxel-mode-mine" onclick="setVoxelTool('mine')" class="game-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              - Mine / Break
+            </button>
+            <button type="button" onclick="resetVoxelWorld()" class="game-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+              Reset Terrain
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Viewport Container -->
+        <div id="voxel-canvas-container" class="relative w-full h-[340px] sm:h-[400px] rounded-2xl overflow-hidden border-2 border-slate-200 bg-sky-200 select-none touch-none">
+          <div class="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-medium pointer-events-none">
+            Drag to orbit camera &bull; Click/Tap to place or break &bull; Right-click to break
+          </div>
+          <div class="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-xl bg-white/90 text-slate-800 font-mono text-xs font-bold shadow-sm pointer-events-none">
+            Blocks: <span id="voxel-placed-count">0</span>
+          </div>
+        </div>
+
+        <!-- Block Inventory Hotbar -->
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1" id="voxel-hotbar">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- 6. 3D OBBY PARKOUR RUNNER (ROBLOX-STYLE OBSTACLE COURSE) -->
+      <div id="panel-obby" class="hidden animate-pop space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-600">3D Physics Platformer &amp; Spatial Timing</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Obby Parkour 3D Runner</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="obby-checkpoint-label" class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">
+              Checkpoint: 1 / 4
+            </span>
+            <button type="button" onclick="resetObbyCourse()" class="game-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              Restart Course
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Obby Viewport -->
+        <div id="obby-canvas-container" class="relative w-full h-[330px] sm:h-[380px] rounded-2xl overflow-hidden border-2 border-slate-200 bg-sky-900 select-none touch-none">
+          <div class="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-medium pointer-events-none">
+            Move: WASD or Arrow Keys &bull; Jump: Spacebar &bull; Reach the Golden Trophy!
+          </div>
+          <div id="obby-banner" class="hidden absolute inset-0 z-20 bg-slate-900/70 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
+            <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider">Course Cleared!</span>
+            <h4 class="text-2xl sm:text-3xl font-extrabold">Obby Mastered! +50 Points</h4>
+            <p class="text-sm text-slate-200 max-w-md">You navigated the floating sky platforms, moving hazards, and lava blocks!</p>
+            <button type="button" onclick="resetObbyCourse()" class="game-btn px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg">
+              Play Course Again
+            </button>
+          </div>
+        </div>
+
+        <!-- Touch / On-Screen D-Pad & Jump Controls for Mobile & Tablet -->
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div class="flex items-center gap-2">
+            <button type="button" onpointerdown="setObbyKey('left', true)" onpointerup="setObbyKey('left', false)" onpointerleave="setObbyKey('left', false)" class="game-btn w-12 h-12 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 shadow-sm flex items-center justify-center">&larr;</button>
+            <button type="button" onpointerdown="setObbyKey('up', true)" onpointerup="setObbyKey('up', false)" onpointerleave="setObbyKey('up', false)" class="game-btn w-12 h-12 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 shadow-sm flex items-center justify-center">&uarr;</button>
+            <button type="button" onpointerdown="setObbyKey('down', true)" onpointerup="setObbyKey('down', false)" onpointerleave="setObbyKey('down', false)" class="game-btn w-12 h-12 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 shadow-sm flex items-center justify-center">&darr;</button>
+            <button type="button" onpointerdown="setObbyKey('right', true)" onpointerup="setObbyKey('right', false)" onpointerleave="setObbyKey('right', false)" class="game-btn w-12 h-12 rounded-xl bg-white border border-slate-300 font-bold text-slate-800 shadow-sm flex items-center justify-center">&rarr;</button>
+          </div>
+          <button type="button" onpointerdown="triggerObbyJump()" class="game-btn px-7 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm shadow-md">
+            JUMP (Space)
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white/80 py-4 px-4 text-center text-xs text-slate-500">
+    Brain Arcade &bull; Self-Contained Educational Mini-Games Hub &bull; Works on Desktop, Tablet &amp; Mobile
+  </footer>
+
+  <script>
+    // Global State
+    let totalPoints = 0;
+    let bestMathScore = 0;
+    let memoryLevel = 1;
+    let wordsSolved = 0;
+    let bestReflexMs = null;
+
+    function addPoints(pts) {
+      totalPoints += pts;
+      document.getElementById('total-score-display').textContent = totalPoints;
+    }
+
+    function resetAllScores() {
+      totalPoints = 0;
+      bestMathScore = 0;
+      memoryLevel = 1;
+      wordsSolved = 0;
+      bestReflexMs = null;
+
+      document.getElementById('total-score-display').textContent = '0';
+      document.getElementById('best-math').textContent = 'Best: 0';
+      document.getElementById('best-memory').textContent = 'Lvl: 1';
+      document.getElementById('memory-level').textContent = '1';
+      document.getElementById('best-word').textContent = 'Solved: 0';
+      document.getElementById('best-reflex').textContent = 'Best: -- ms';
+    }
+
+    // Tab Switcher
+    function switchGame(gameKey) {
+      const games = ['math', 'memory', 'word', 'reflex', 'voxel', 'obby'];
+      games.forEach(key => {
+        const panel = document.getElementById(`panel-${key}`);
+        const tab = document.getElementById(`tab-${key}`);
+        if (panel) panel.classList.toggle('hidden', key !== gameKey);
+        if (tab) {
+          if (key === gameKey) {
+            tab.classList.add('game-card-active');
+          } else {
+            tab.classList.remove('game-card-active');
+          }
+        }
+      });
+
+      if (gameKey === 'memory' && document.getElementById('memory-grid').children.length === 0) {
+        buildMemoryGrid();
+      }
+      if (gameKey === 'word' && !currentWordObj) {
+        nextWordPuzzle();
+      }
+      if (gameKey === 'voxel') {
+        initVoxelWorld();
+        resizeVoxelRenderer();
+      }
+      if (gameKey === 'obby') {
+        initObbyGame();
+        resizeObbyRenderer();
+      }
+    }
+
+    // ==========================================
+    // 1. SPEED MATH SPRINT LOGIC
+    // ==========================================
+    let mathInterval = null;
+    let mathTimeLeft = 30;
+    let mathRoundScore = 0;
+    let mathStreak = 0;
+    let currentMathAnswer = 0;
+
+    function startMathGame() {
+      clearInterval(mathInterval);
+      mathTimeLeft = 30;
+      mathRoundScore = 0;
+      mathStreak = 0;
+
+      document.getElementById('math-timer').textContent = '30s';
+      document.getElementById('math-score').textContent = '0';
+      document.getElementById('math-streak-badge').textContent = 'Streak: 0';
+      document.getElementById('math-stage').classList.add('hidden');
+      document.getElementById('math-play-area').classList.remove('hidden');
+      document.getElementById('math-play-area').classList.add('flex');
+
+      generateMathProblem();
+
+      mathInterval = setInterval(() => {
+        mathTimeLeft--;
+        document.getElementById('math-timer').textContent = `${mathTimeLeft}s`;
+        if (mathTimeLeft <= 0) {
+          clearInterval(mathInterval);
+          endMathGame();
+        }
+      }, 1000);
+    }
+
+    function generateMathProblem() {
+      const ops = ['+', '-', '×'];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      let a, b, ans;
+
+      if (op === '+') {
+        a = Math.floor(Math.random() * 35) + 6;
+        b = Math.floor(Math.random() * 35) + 6;
+        ans = a + b;
+      } else if (op === '-') {
+        a = Math.floor(Math.random() * 40) + 15;
+        b = Math.floor(Math.random() * (a - 3)) + 2;
+        ans = a - b;
+      } else {
+        a = Math.floor(Math.random() * 11) + 2;
+        b = Math.floor(Math.random() * 11) + 2;
+        ans = a * b;
+      }
+
+      currentMathAnswer = ans;
+      document.getElementById('math-equation').textContent = `${a} ${op} ${b} = ?`;
+
+      const options = new Set([ans]);
+      while (options.size < 4) {
+        const offset = (Math.floor(Math.random() * 11) - 5) || 3;
+        const candidate = ans + offset;
+        if (candidate >= 0) options.add(candidate);
+      }
+
+      const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+      const choicesEl = document.getElementById('math-choices');
+      choicesEl.innerHTML = shuffled.map(val => `
+        <button type="button" onclick="submitMathAnswer(${val})" class="game-btn py-4 px-6 rounded-2xl bg-slate-100 hover:bg-indigo-600 hover:text-white border border-slate-200 font-mono font-bold text-xl sm:text-2xl text-slate-900 shadow-sm">
+          ${val}
+        </button>
+      `).join('');
+    }
+
+    function submitMathAnswer(val) {
+      if (mathTimeLeft <= 0) return;
+      if (val === currentMathAnswer) {
+        mathStreak++;
+        const earned = 10 + Math.min(mathStreak * 2, 20);
+        mathRoundScore += earned;
+        addPoints(earned);
+      } else {
+        mathStreak = 0;
+      }
+      document.getElementById('math-score').textContent = mathRoundScore;
+      document.getElementById('math-streak-badge').textContent = `Streak: ${mathStreak}`;
+      generateMathProblem();
+    }
+
+    function endMathGame() {
+      if (mathRoundScore > bestMathScore) {
+        bestMathScore = mathRoundScore;
+        document.getElementById('best-math').textContent = `Best: ${bestMathScore}`;
+      }
+      document.getElementById('math-play-area').classList.add('hidden');
+      document.getElementById('math-play-area').classList.remove('flex');
+      const stage = document.getElementById('math-stage');
+      stage.classList.remove('hidden');
+      stage.innerHTML = `
+        <div class="space-y-2">
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold uppercase">Time's Up!</span>
+          <h4 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Final Sprint Score: ${mathRoundScore} pts</h4>
+          <p class="text-sm text-slate-600">Personal Best: ${bestMathScore} pts</p>
+        </div>
+        <button type="button" onclick="startMathGame()" class="game-btn px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md">
+          Play Again
+        </button>
+      `;
+    }
+
+    // ==========================================
+    // 2. MEMORY PATTERN MATRIX LOGIC
+    // ==========================================
+    let targetTiles = new Set();
+    let selectedTiles = new Set();
+    let isAcceptingMemoryInput = false;
+
+    function buildMemoryGrid() {
+      const grid = document.getElementById('memory-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 16; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = i;
+        btn.onclick = () => handleTileClick(i, btn);
+        btn.className = 'game-btn rounded-xl bg-white border-2 border-slate-200 shadow-sm transition-colors duration-150';
+        grid.appendChild(btn);
+      }
+    }
+
+    function startMemoryRound() {
+      buildMemoryGrid();
+      targetTiles.clear();
+      selectedTiles.clear();
+      isAcceptingMemoryInput = false;
+
+      const tileCount = Math.min(3 + memoryLevel, 10);
+      while (targetTiles.size < tileCount) {
+        targetTiles.add(Math.floor(Math.random() * 16));
+      }
+
+      const status = document.getElementById('memory-status');
+      status.textContent = `Memorize ${tileCount} highlighted tiles...`;
+      status.className = 'text-sm font-semibold text-teal-800 bg-teal-100 px-4 py-2 rounded-full';
+
+      const buttons = document.getElementById('memory-grid').children;
+      targetTiles.forEach(idx => {
+        buttons[idx].classList.remove('bg-white', 'border-slate-200');
+        buttons[idx].classList.add('bg-teal-500', 'border-teal-600');
+      });
+
+      setTimeout(() => {
+        Array.from(buttons).forEach(btn => {
+          btn.classList.remove('bg-teal-500', 'border-teal-600');
+          btn.classList.add('bg-white', 'border-slate-200');
+        });
+        isAcceptingMemoryInput = true;
+        status.textContent = `Tap the ${tileCount} tiles you saw!`;
+        status.className = 'text-sm font-semibold text-indigo-800 bg-indigo-100 px-4 py-2 rounded-full';
+      }, 1350);
+    }
+
+    function handleTileClick(idx, btn) {
+      if (!isAcceptingMemoryInput || selectedTiles.has(idx)) return;
+
+      if (targetTiles.has(idx)) {
+        selectedTiles.add(idx);
+        btn.classList.remove('bg-white', 'border-slate-200');
+        btn.classList.add('bg-emerald-500', 'border-emerald-600');
+
+        if (selectedTiles.size === targetTiles.size) {
+          isAcceptingMemoryInput = false;
+          const pts = memoryLevel * 15;
+          addPoints(pts);
+          memoryLevel++;
+          document.getElementById('memory-level').textContent = memoryLevel;
+          document.getElementById('best-memory').textContent = `Lvl: ${memoryLevel}`;
+          const status = document.getElementById('memory-status');
+          status.textContent = `Pattern Complete! +${pts} pts — Click "New Pattern" for Level ${memoryLevel}`;
+          status.className = 'text-sm font-bold text-emerald-800 bg-emerald-100 px-4 py-2 rounded-full';
+        }
+      } else {
+        isAcceptingMemoryInput = false;
+        btn.classList.remove('bg-white', 'border-slate-200');
+        btn.classList.add('bg-rose-500', 'border-rose-600');
+        const buttons = document.getElementById('memory-grid').children;
+        targetTiles.forEach(tIdx => {
+          if (!selectedTiles.has(tIdx)) {
+            buttons[tIdx].classList.add('bg-teal-200', 'border-teal-400');
+          }
+        });
+        const status = document.getElementById('memory-status');
+        status.textContent = 'Missed tile! Click "New Pattern" to try again.';
+        status.className = 'text-sm font-bold text-rose-800 bg-rose-100 px-4 py-2 rounded-full';
+      }
+    }
+
+    // ==========================================
+    // 3. SCIENCE & VOCABULARY UNSCRAMBLE LOGIC
+    // ==========================================
+    const wordBank = [
+      { word: 'MITOCHONDRIA', cat: 'Cell Biology', clue: 'Organelle that generates cellular energy in the form of ATP.' },
+      { word: 'HYPOTHESIS', cat: 'Scientific Method', clue: 'A testable, falsifiable prediction formulated before an experiment.' },
+      { word: 'PHOTOSYNTHESIS', cat: 'Botany & Biochemistry', clue: 'Process by which plants convert light energy into chemical glucose.' },
+      { word: 'CHROMOSOME', cat: 'Genetics', clue: 'Thread-like structure of tightly coiled DNA and histone proteins.' },
+      { word: 'ALGORITHM', cat: 'Computer Science', clue: 'A step-by-step logical procedure used to solve a computation.' },
+      { word: 'EQUILIBRIUM', cat: 'Chemistry & Physics', clue: 'State in which opposing forces or reaction rates are balanced.' },
+      { word: 'CATALYST', cat: 'Chemistry', clue: 'Substance that speeds up a chemical reaction without being consumed.' },
+      { word: 'HOMEOSTASIS', cat: 'Anatomy & Physiology', clue: 'Maintenance of a stable internal environment inside an organism.' }
+    ];
+    let currentWordIndex = -1;
+    let currentWordObj = null;
+
+    function scrambleString(str) {
+      const arr = str.split('');
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      const res = arr.join('');
+      return res === str ? scrambleString(str) : res;
+    }
+
+    function renderScrambledTiles(scrambled) {
+      const container = document.getElementById('scrambled-letters');
+      container.innerHTML = scrambled.split('').map(ch => `
+        <span class="w-9 h-10 sm:w-11 sm:h-12 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 font-mono font-extrabold text-lg sm:text-xl flex items-center justify-center shadow-sm">
+          ${ch}
+        </span>
+      `).join('');
+    }
+
+    function nextWordPuzzle() {
+      currentWordIndex = (currentWordIndex + 1) % wordBank.length;
+      currentWordObj = wordBank[currentWordIndex];
+      document.getElementById('word-category-badge').textContent = `Category: ${currentWordObj.cat}`;
+      document.getElementById('word-clue').textContent = `Clue: ${currentWordObj.clue}`;
+      document.getElementById('word-guess-input').value = '';
+      document.getElementById('word-feedback').textContent = '';
+      renderScrambledTiles(scrambleString(currentWordObj.word));
+    }
+
+    function reshuffleCurrentWord() {
+      if (currentWordObj) {
+        renderScrambledTiles(scrambleString(currentWordObj.word));
+      }
+    }
+
+    function checkWordGuess() {
+      if (!currentWordObj) return;
+      const inputEl = document.getElementById('word-guess-input');
+      const feedbackEl = document.getElementById('word-feedback');
+      const guess = inputEl.value.trim().toUpperCase();
+
+      if (!guess) return;
+
+      if (guess === currentWordObj.word) {
+        wordsSolved++;
+        addPoints(25);
+        document.getElementById('best-word').textContent = `Solved: ${wordsSolved}`;
+        feedbackEl.textContent = `Correct! "${currentWordObj.word}" (+25 pts)`;
+        feedbackEl.className = 'min-h-[24px] text-sm font-bold text-emerald-600';
+        setTimeout(nextWordPuzzle, 1100);
+      } else {
+        feedbackEl.textContent = 'Not quite — check the clue and try again!';
+        feedbackEl.className = 'min-h-[24px] text-sm font-bold text-rose-600';
+      }
+    }
+
+    // ==========================================
+    // 4. VISUAL REFLEX TIMER LOGIC
+    // ==========================================
+    let reflexState = 'idle'; // idle | waiting | ready
+    let reflexTimeout = null;
+    let reflexStartTime = 0;
+
+    function handleReflexClick() {
+      const pad = document.getElementById('reflex-pad');
+      const headline = document.getElementById('reflex-headline');
+      const subtext = document.getElementById('reflex-subtext');
+
+      if (reflexState === 'idle') {
+        reflexState = 'waiting';
+        pad.className = 'w-full h-64 sm:h-72 rounded-2xl bg-amber-500 text-white flex flex-col items-center justify-center p-6 text-center shadow-inner transition-colors select-none cursor-pointer';
+        headline.textContent = 'Wait for Green...';
+        subtext.textContent = 'Hold steady! Do not tap until the box turns emerald green.';
+
+        const delay = Math.floor(Math.random() * 2600) + 1400;
+        reflexTimeout = setTimeout(() => {
+          reflexState = 'ready';
+          reflexStartTime = performance.now();
+          pad.className = 'w-full h-64 sm:h-72 rounded-2xl bg-emerald-500 text-white flex flex-col items-center justify-center p-6 text-center shadow-inner transition-colors select-none cursor-pointer';
+          headline.textContent = 'TAP NOW!';
+          subtext.textContent = 'Click or tap immediately!';
+        }, delay);
+
+      } else if (reflexState === 'waiting') {
+        clearTimeout(reflexTimeout);
+        reflexState = 'idle';
+        pad.className = 'w-full h-64 sm:h-72 rounded-2xl bg-rose-600 text-white flex flex-col items-center justify-center p-6 text-center shadow-inner transition-colors select-none cursor-pointer';
+        headline.textContent = 'Too Early!';
+        subtext.textContent = 'You tapped before the screen turned green. Click to try again.';
+
+      } else if (reflexState === 'ready') {
+        const elapsed = Math.round(performance.now() - reflexStartTime);
+        reflexState = 'idle';
+        addPoints(15);
+
+        if (bestReflexMs === null || elapsed < bestReflexMs) {
+          bestReflexMs = elapsed;
+          document.getElementById('best-reflex').textContent = `Best: ${bestReflexMs} ms`;
+        }
+
+        pad.className = 'w-full h-64 sm:h-72 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex flex-col items-center justify-center p-6 text-center shadow-inner transition-colors select-none cursor-pointer';
+        headline.textContent = `${elapsed} ms`;
+        subtext.textContent = `Personal Best: ${bestReflexMs} ms (+15 pts) • Click to test again`;
+      }
+    }
+
+    // ==========================================
+    // 5. 3D VOXEL CRAFT SANDBOX (THREE.JS)
+    // ==========================================
+    let voxelInitialized = false;
+    let voxelScene, voxelCamera, voxelRenderer, voxelRaycaster;
+    let voxelObjects = [];
+    let voxelRollOverMesh;
+    let voxelToolMode = 'place'; // 'place' | 'mine'
+    let selectedBlockType = 'grass';
+    let camTheta = Math.PI / 4;
+    let camPhi = Math.PI / 3.2;
+    let camRadius = 15;
+    let isOrbiting = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastOrbitPos = { x: 0, y: 0 };
+
+    const blockCatalog = {
+      grass: { name: 'Grass', color: '#4ade80', topColor: '#22c55e', swatch: 'bg-emerald-500' },
+      dirt:  { name: 'Dirt',  color: '#92400e', topColor: '#78350f', swatch: 'bg-amber-800' },
+      stone: { name: 'Stone', color: '#94a3b8', topColor: '#64748b', swatch: 'bg-slate-400' },
+      wood:  { name: 'Oak Log', color: '#b45309', topColor: '#d97706', swatch: 'bg-amber-600' },
+      leaf:  { name: 'Leaves', color: '#15803d', topColor: '#166534', swatch: 'bg-green-700' },
+      brick: { name: 'Brick', color: '#dc2626', topColor: '#b91c1c', swatch: 'bg-red-600' },
+      water: { name: 'Water', color: '#38bdf8', topColor: '#0284c7', swatch: 'bg-sky-400' }
+    };
+
+    function createBlockTexture(hexColor) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = hexColor;
+      ctx.fillRect(0, 0, 64, 64);
+
+      // Subtle voxel pixel grain & border shading
+      for (let x = 0; x < 64; x += 8) {
+        for (let y = 0; y < 64; y += 8) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(x, y, 8, 8);
+        }
+      }
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, 64, 64);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const blockMaterials = {};
+    function getBlockMaterial(typeKey) {
+      if (!blockMaterials[typeKey]) {
+        const spec = blockCatalog[typeKey] || blockCatalog.grass;
+        const sideTex = createBlockTexture(spec.color);
+        const topTex = createBlockTexture(spec.topColor);
+        blockMaterials[typeKey] = [
+          new THREE.MeshLambertMaterial({ map: sideTex }),
+          new THREE.MeshLambertMaterial({ map: sideTex }),
+          new THREE.MeshLambertMaterial({ map: topTex }),
+          new THREE.MeshLambertMaterial({ map: sideTex }),
+          new THREE.MeshLambertMaterial({ map: sideTex }),
+          new THREE.MeshLambertMaterial({ map: sideTex })
+        ];
+      }
+      return blockMaterials[typeKey];
+    }
+
+    function renderVoxelHotbar() {
+      const bar = document.getElementById('voxel-hotbar');
+      if (!bar) return;
+      bar.innerHTML = Object.entries(blockCatalog).map(([key, info]) => {
+        const active = key === selectedBlockType;
+        return `
+          <button type="button" onclick="selectVoxelBlock('${key}')" class="game-btn flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 text-xs font-bold ${active ? 'border-slate-900 bg-slate-900 text-white shadow-md' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'}">
+            <span class="w-4 h-4 rounded ${info.swatch} border border-black/20 inline-block"></span>
+            <span>${info.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectVoxelBlock(key) {
+      selectedBlockType = key;
+      setVoxelTool('place');
+      renderVoxelHotbar();
+    }
+
+    function setVoxelTool(mode) {
+      voxelToolMode = mode;
+      const placeBtn = document.getElementById('voxel-mode-place');
+      const mineBtn = document.getElementById('voxel-mode-mine');
+      if (placeBtn && mineBtn) {
+        if (mode === 'place') {
+          placeBtn.className = 'game-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm';
+          mineBtn.className = 'game-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold';
+        } else {
+          mineBtn.className = 'game-btn px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-sm';
+          placeBtn.className = 'game-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold';
+        }
+      }
+    }
+
+    function updateVoxelCameraPosition() {
+      if (!voxelCamera) return;
+      voxelCamera.position.x = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+      voxelCamera.position.y = Math.max(2, camRadius * Math.cos(camPhi));
+      voxelCamera.position.z = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+      voxelCamera.lookAt(0, 1, 0);
+    }
+
+    function addVoxelBlock(x, y, z, typeKey, isInitial = false) {
+      const geo = new THREE.BoxGeometry(1, 1, 1);
+      const voxel = new THREE.Mesh(geo, getBlockMaterial(typeKey));
+      voxel.position.set(x, y, z);
+      voxel.userData.isVoxel = true;
+      voxelScene.add(voxel);
+      voxelObjects.push(voxel);
+      updateVoxelCount();
+      if (!isInitial) addPoints(2);
+    }
+
+    function updateVoxelCount() {
+      const el = document.getElementById('voxel-placed-count');
+      if (el) el.textContent = Math.max(0, voxelObjects.length - 1);
+    }
+
+    function buildStarterTerrain() {
+      // Remove existing blocks except ground plane
+      voxelObjects.slice(1).forEach(obj => voxelScene.remove(obj));
+      voxelObjects = voxelObjects.slice(0, 1);
+
+      // 9x9 grassy island + small oak tree
+      for (let x = -4; x <= 4; x++) {
+        for (let z = -4; z <= 4; z++) {
+          addVoxelBlock(x, 0.5, z, 'grass', true);
+        }
+      }
+      // Mini tree at (-2, 1.5, -2)
+      addVoxelBlock(-2, 1.5, -2, 'wood', true);
+      addVoxelBlock(-2, 2.5, -2, 'wood', true);
+      for (let lx = -3; lx <= -1; lx++) {
+        for (let lz = -3; lz <= -1; lz++) {
+          addVoxelBlock(lx, 3.5, lz, 'leaf', true);
+        }
+      }
+      addVoxelBlock(-2, 4.5, -2, 'leaf', true);
+      updateVoxelCount();
+    }
+
+    function resetVoxelWorld() {
+      if (!voxelInitialized) return;
+      buildStarterTerrain();
+    }
+
+    function initVoxelWorld() {
+      if (voxelInitialized) return;
+      const container = document.getElementById('voxel-canvas-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      voxelInitialized = true;
+      renderVoxelHotbar();
+
+      voxelScene = new THREE.Scene();
+      voxelScene.background = new THREE.Color('#bae6fd');
+      voxelScene.fog = new THREE.Fog('#bae6fd', 18, 42);
+
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 380;
+      voxelCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      updateVoxelCameraPosition();
+
+      voxelRenderer = new THREE.WebGLRenderer({ antialias: true });
+      voxelRenderer.setSize(width, height);
+      voxelRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(voxelRenderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+      voxelScene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight.position.set(10, 18, 12);
+      voxelScene.add(dirLight);
+
+      // Subtle Grid & Base Plane
+      const gridHelper = new THREE.GridHelper(16, 16, 0x64748b, 0x94a3b8);
+      voxelScene.add(gridHelper);
+
+      const planeGeo = new THREE.PlaneGeometry(16, 16);
+      planeGeo.rotateX(-Math.PI / 2);
+      const basePlane = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ visible: false }));
+      voxelScene.add(basePlane);
+      voxelObjects.push(basePlane);
+
+      // Ghost placement preview box
+      const rollGeo = new THREE.BoxGeometry(1.02, 1.02, 1.02);
+      const rollMat = new THREE.MeshBasicMaterial({ color: 0x10b981, opacity: 0.45, transparent: true });
+      voxelRollOverMesh = new THREE.Mesh(rollGeo, rollMat);
+      voxelScene.add(voxelRollOverMesh);
+
+      voxelRaycaster = new THREE.Raycaster();
+      buildStarterTerrain();
+
+      const domEl = voxelRenderer.domElement;
+      domEl.addEventListener('contextmenu', e => e.preventDefault());
+
+      function getPointerNDC(clientX, clientY) {
+        const rect = domEl.getBoundingClientRect();
+        return new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+      }
+
+      function updateRollover(clientX, clientY) {
+        const ndc = getPointerNDC(clientX, clientY);
+        voxelRaycaster.setFromCamera(ndc, voxelCamera);
+        const hits = voxelRaycaster.intersectObjects(voxelObjects, false);
+        if (hits.length > 0) {
+          const hit = hits[0];
+          voxelRollOverMesh.visible = true;
+          voxelRollOverMesh.position.copy(hit.point).add(hit.face.normal);
+          voxelRollOverMesh.position.divideScalar(1).floor().addScalar(0.5);
+        } else {
+          voxelRollOverMesh.visible = false;
+        }
+      }
+
+      function interactAt(clientX, clientY, forceMine = false) {
+        const ndc = getPointerNDC(clientX, clientY);
+        voxelRaycaster.setFromCamera(ndc, voxelCamera);
+        const hits = voxelRaycaster.intersectObjects(voxelObjects, false);
+        if (hits.length === 0) return;
+
+        const hit = hits[0];
+        if (forceMine || voxelToolMode === 'mine') {
+          if (hit.object !== basePlane) {
+            voxelScene.remove(hit.object);
+            voxelObjects.splice(voxelObjects.indexOf(hit.object), 1);
+            updateVoxelCount();
+          }
+        } else {
+          const pos = new THREE.Vector3().copy(hit.point).add(hit.face.normal);
+          pos.divideScalar(1).floor().addScalar(0.5);
+          if (Math.abs(pos.x) <= 7.5 && Math.abs(pos.z) <= 7.5 && pos.y >= 0.5 && pos.y <= 12.5) {
+            addVoxelBlock(pos.x, pos.y, pos.z, selectedBlockType, false);
+          }
+        }
+      }
+
+      domEl.addEventListener('pointerdown', e => {
+        isOrbiting = true;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        lastOrbitPos = { x: e.clientX, y: e.clientY };
+      });
+
+      domEl.addEventListener('pointermove', e => {
+        updateRollover(e.clientX, e.clientY);
+        if (!isOrbiting) return;
+        const dx = e.clientX - lastOrbitPos.x;
+        const dy = e.clientY - lastOrbitPos.y;
+        lastOrbitPos = { x: e.clientX, y: e.clientY };
+        camTheta -= dx * 0.008;
+        camPhi = Math.max(0.25, Math.min(Math.PI / 2.15, camPhi - dy * 0.008));
+        updateVoxelCameraPosition();
+      });
+
+      domEl.addEventListener('pointerup', e => {
+        isOrbiting = false;
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist < 6) {
+          interactAt(e.clientX, e.clientY, e.button === 2);
+          updateRollover(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('resize', resizeVoxelRenderer);
+
+      function animateVoxel() {
+        requestAnimationFrame(animateVoxel);
+        if (!document.getElementById('panel-voxel').classList.contains('hidden')) {
+          voxelRenderer.render(voxelScene, voxelCamera);
+        }
+      }
+      animateVoxel();
+    }
+
+    function resizeVoxelRenderer() {
+      if (!voxelRenderer || !voxelCamera) return;
+      const container = document.getElementById('voxel-canvas-container');
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        voxelCamera.aspect = w / h;
+        voxelCamera.updateProjectionMatrix();
+        voxelRenderer.setSize(w, h);
+      }
+    }
+
+    // ==========================================
+    // 6. 3D OBBY PARKOUR RUNNER (ROBLOX-STYLE)
+    // ==========================================
+    let obbyInitialized = false;
+    let obbyScene, obbyCamera, obbyRenderer, obbyPlayer;
+    let obbyPlatforms = [];
+    let obbyHazards = [];
+    let obbyCheckpoints = [];
+    let obbyTrophy = null;
+    let obbySpawn = { x: 0, y: 1.5, z: 0 };
+    let obbyCheckpointIndex = 1;
+    let obbyCleared = false;
+    let obbyVel = { x: 0, y: 0, z: 0 };
+    let obbyGrounded = false;
+    const obbyKeys = { up: false, down: false, left: false, right: false };
+
+    function setObbyKey(dir, state) {
+      obbyKeys[dir] = state;
+    }
+
+    function triggerObbyJump() {
+      if (obbyGrounded && !obbyCleared) {
+        obbyVel.y = 0.24;
+        obbyGrounded = false;
+      }
+    }
+
+    function respawnObbyPlayer() {
+      if (!obbyPlayer) return;
+      obbyPlayer.position.set(obbySpawn.x, obbySpawn.y + 1.5, obbySpawn.z);
+      obbyVel = { x: 0, y: 0, z: 0 };
+      obbyGrounded = false;
+    }
+
+    function resetObbyCourse() {
+      obbyCheckpointIndex = 1;
+      obbySpawn = { x: 0, y: 1.5, z: 0 };
+      obbyCleared = false;
+      const banner = document.getElementById('obby-banner');
+      if (banner) banner.classList.add('hidden');
+      const cpLabel = document.getElementById('obby-checkpoint-label');
+      if (cpLabel) cpLabel.textContent = 'Checkpoint: 1 / 4';
+      const badge = document.getElementById('obby-stage-badge');
+      if (badge) badge.textContent = 'Stage 1';
+      respawnObbyPlayer();
+    }
+
+    function initObbyGame() {
+      if (obbyInitialized) return;
+      const container = document.getElementById('obby-canvas-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      obbyInitialized = true;
+      obbyScene = new THREE.Scene();
+      obbyScene.background = new THREE.Color('#0c4a6e');
+      obbyScene.fog = new THREE.Fog('#0c4a6e', 25, 75);
+
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+      obbyCamera = new THREE.PerspectiveCamera(55, width / height, 0.1, 120);
+
+      obbyRenderer = new THREE.WebGLRenderer({ antialias: true });
+      obbyRenderer.setSize(width, height);
+      obbyRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(obbyRenderer.domElement);
+
+      // Lighting
+      obbyScene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+      sun.position.set(15, 25, 10);
+      obbyScene.add(sun);
+
+      // Build Blocky Avatar (Roblox-inspired torso, head, legs)
+      obbyPlayer = new THREE.Group();
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 1.0, 0.5),
+        new THREE.MeshLambertMaterial({ color: 0x3b82f6 })
+      );
+      torso.position.y = 0.9;
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.65, 0.65),
+        new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+      );
+      head.position.y = 1.75;
+      const leftLeg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.7, 0.45),
+        new THREE.MeshLambertMaterial({ color: 0x10b981 })
+      );
+      leftLeg.position.set(-0.23, 0.35, 0);
+      const rightLeg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.7, 0.45),
+        new THREE.MeshLambertMaterial({ color: 0x10b981 })
+      );
+      rightLeg.position.set(0.23, 0.35, 0);
+
+      obbyPlayer.add(torso, head, leftLeg, rightLeg);
+      obbyPlayer.position.set(0, 2, 0);
+      obbyScene.add(obbyPlayer);
+
+      // Helper to add platforms
+      function createPlatform(x, y, z, w, h, d, colorHex, cpNum = null) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshLambertMaterial({ color: colorHex })
+        );
+        mesh.position.set(x, y, z);
+        obbyScene.add(mesh);
+        obbyPlatforms.push({ mesh, w, h, d, cpNum });
+      }
+
+      // Stage 1: Starter & Stepping Stones
+      createPlatform(0, 0, 0, 5, 1, 5, 0x38bdf8, 1);
+      createPlatform(0, 0.3, -6, 3.2, 0.8, 3.2, 0x34d399);
+      createPlatform(0, 0.7, -11.5, 3.2, 0.8, 3.2, 0x34d399);
+
+      // Checkpoint 2 Platform
+      createPlatform(0, 1.0, -17.5, 5, 1, 5, 0x60a5fa, 2);
+
+      // Stage 2: Bridge with Moving Neon Lava Bars
+      createPlatform(0, 1.0, -26, 4.5, 1, 10, 0xe2e8f0);
+      const hazard1 = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.5, 0.6),
+        new THREE.MeshLambertMaterial({ color: 0xf43f5e })
+      );
+      hazard1.position.set(0, 1.75, -24);
+      obbyScene.add(hazard1);
+      obbyHazards.push({ mesh: hazard1, baseX: 0, range: 1.8, speed: 2.2, phase: 0 });
+
+      const hazard2 = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.5, 0.6),
+        new THREE.MeshLambertMaterial({ color: 0xf43f5e })
+      );
+      hazard2.position.set(0, 1.75, -28.5);
+      obbyScene.add(hazard2);
+      obbyHazards.push({ mesh: hazard2, baseX: 0, range: 1.8, speed: 2.6, phase: Math.PI });
+
+      // Checkpoint 3 Platform
+      createPlatform(0, 1.0, -34.5, 5, 1, 5, 0x60a5fa, 3);
+
+      // Stage 3: Zig-Zag Sky Jumps
+      createPlatform(-3.2, 1.5, -40.5, 2.8, 0.8, 2.8, 0xfbbf24);
+      createPlatform(3.2, 2.0, -46, 2.8, 0.8, 2.8, 0xfbbf24);
+      createPlatform(0, 2.4, -52, 3.2, 0.8, 3.2, 0xa78bfa);
+
+      // Checkpoint 4: Victory Summit
+      createPlatform(0, 2.6, -59, 6, 1, 6, 0x10b981, 4);
+      obbyTrophy = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.1, 0),
+        new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+      );
+      obbyTrophy.position.set(0, 4.6, -59);
+      obbyScene.add(obbyTrophy);
+
+      // Keyboard Controls
+      window.addEventListener('keydown', e => {
+        if (document.getElementById('panel-obby').classList.contains('hidden')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') { obbyKeys.up = true; e.preventDefault(); }
+        if (k === 's' || e.key === 'ArrowDown') { obbyKeys.down = true; e.preventDefault(); }
+        if (k === 'a' || e.key === 'ArrowLeft') { obbyKeys.left = true; e.preventDefault(); }
+        if (k === 'd' || e.key === 'ArrowRight') { obbyKeys.right = true; e.preventDefault(); }
+        if (e.code === 'Space') { triggerObbyJump(); e.preventDefault(); }
+      });
+
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') obbyKeys.up = false;
+        if (k === 's' || e.key === 'ArrowDown') obbyKeys.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') obbyKeys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') obbyKeys.right = false;
+      });
+
+      window.addEventListener('resize', resizeObbyRenderer);
+
+      let clock = new THREE.Clock();
+      function animateObby() {
+        requestAnimationFrame(animateObby);
+        if (document.getElementById('panel-obby').classList.contains('hidden')) return;
+
+        const t = clock.getElapsedTime();
+
+        // Animate hazards & trophy
+        obbyHazards.forEach(h => {
+          h.mesh.position.x = h.baseX + Math.sin(t * h.speed + h.phase) * h.range;
+        });
+        if (obbyTrophy) {
+          obbyTrophy.rotation.y = t * 1.8;
+          obbyTrophy.position.y = 4.6 + Math.sin(t * 3) * 0.2;
+        }
+
+        if (!obbyCleared) {
+          const speed = 0.14;
+          let moveX = 0;
+          let moveZ = 0;
+          if (obbyKeys.left) moveX -= speed;
+          if (obbyKeys.right) moveX += speed;
+          if (obbyKeys.up) moveZ -= speed;
+          if (obbyKeys.down) moveZ += speed;
+
+          obbyPlayer.position.x += moveX;
+          obbyPlayer.position.z += moveZ;
+
+          // Gravity
+          obbyVel.y -= 0.012;
+          obbyPlayer.position.y += obbyVel.y;
+          obbyGrounded = false;
+
+          // Platform AABB collision
+          obbyPlatforms.forEach(p => {
+            const px = p.mesh.position.x;
+            const py = p.mesh.position.y;
+            const pz = p.mesh.position.z;
+            const halfW = p.w / 2 + 0.35;
+            const halfD = p.d / 2 + 0.35;
+            const topY = py + p.h / 2;
+
+            if (
+              Math.abs(obbyPlayer.position.x - px) <= halfW &&
+              Math.abs(obbyPlayer.position.z - pz) <= halfD &&
+              obbyPlayer.position.y <= topY + 0.05 &&
+              obbyPlayer.position.y >= topY - 0.55 &&
+              obbyVel.y <= 0
+            ) {
+              obbyPlayer.position.y = topY;
+              obbyVel.y = 0;
+              obbyGrounded = true;
+
+              if (p.cpNum && p.cpNum > obbyCheckpointIndex) {
+                obbyCheckpointIndex = p.cpNum;
+                obbySpawn = { x: px, y: topY, z: pz };
+                addPoints(15);
+                const cpLabel = document.getElementById('obby-checkpoint-label');
+                if (cpLabel) cpLabel.textContent = `Checkpoint: ${obbyCheckpointIndex} / 4`;
+                const badge = document.getElementById('obby-stage-badge');
+                if (badge) badge.textContent = `Stage ${obbyCheckpointIndex}`;
+              }
+            }
+          });
+
+          // Hazard collision
+          obbyHazards.forEach(h => {
+            const distX = Math.abs(obbyPlayer.position.x - h.mesh.position.x);
+            const distY = Math.abs((obbyPlayer.position.y + 0.8) - h.mesh.position.y);
+            const distZ = Math.abs(obbyPlayer.position.z - h.mesh.position.z);
+            if (distX < 2.2 && distY < 0.8 && distZ < 0.55) {
+              respawnObbyPlayer();
+            }
+          });
+
+          // Trophy completion check
+          if (obbyTrophy && obbyPlayer.position.distanceTo(obbyTrophy.position) < 2.1) {
+            obbyCleared = true;
+            addPoints(50);
+            const banner = document.getElementById('obby-banner');
+            if (banner) banner.classList.remove('hidden');
+          }
+
+          // Fell into sky void
+          if (obbyPlayer.position.y < -8) {
+            respawnObbyPlayer();
+          }
+        }
+
+        // Smooth third-person follow camera
+        const targetCamPos = new THREE.Vector3(
+          obbyPlayer.position.x * 0.65,
+          obbyPlayer.position.y + 5.2,
+          obbyPlayer.position.z + 9.2
+        );
+        obbyCamera.position.lerp(targetCamPos, 0.12);
+        obbyCamera.lookAt(obbyPlayer.position.x, obbyPlayer.position.y + 1.2, obbyPlayer.position.z - 2);
+
+        obbyRenderer.render(obbyScene, obbyCamera);
+      }
+      animateObby();
+    }
+
+    function resizeObbyRenderer() {
+      if (!obbyRenderer || !obbyCamera) return;
+      const container = document.getElementById('obby-canvas-container');
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        obbyCamera.aspect = w / h;
+        obbyCamera.updateProjectionMatrix();
+        obbyRenderer.setSize(w, h);
+      }
+    }
+  </script>
+</body>
+</html>
